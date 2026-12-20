@@ -51,3 +51,20 @@ ros2 launch openni2_camera camera_with_cloud.launch.py
    This package implements a lazy publisher by running a 1Hz update loop
    and seeing if there are new subscribers.
  * Using "use_device_time" is currently broken.
+
+
+## Openni2 camera launch for special driver mode 
+```
+source install/setup.bash
+ros2 run openni2_camera openni2_camera_driver --ros-args \
+  -r __ns:=/camera -r __node:=driver \
+  -p color_mode:=XGA_30Hz \
+  -p color_format:=RGB888 \
+  -p always_stream_rgb:=true
+```
+
+| Driver mode | Received resolution | Color format | Received FPS |
+|---|---:|---|---:|
+| `XGA_30Hz` | 1280×720 | `RGB888` | ~28 |
+| `SXGA_30Hz` | 1280×1024 | `RGB888` | ~6 |
+| `SXGA_30Hz` | 1280×1024 | `YUV422` or `YUYV` | ~6–7 |

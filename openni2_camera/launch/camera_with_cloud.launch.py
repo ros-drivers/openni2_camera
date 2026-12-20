@@ -38,17 +38,26 @@ import launch_ros.descriptions
 from launch.substitutions import LaunchConfiguration, ThisLaunchFileDir, PathJoinSubstitution
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
 
     namespace_param_name = "namespace"
     namespace = LaunchConfiguration(namespace_param_name)
-    namespace_launch_arg = DeclareLaunchArgument(namespace_param_name, default_value='camera')
+    namespace_launch_arg = DeclareLaunchArgument(
+        namespace_param_name, default_value='openni2/camera',
+        description='ROS namespace for the camera driver and its topics.')
 
     tf_prefix_param_name = "tf_prefix"
     tf_prefix = LaunchConfiguration(tf_prefix_param_name)
-    tf_prefix_launch_arg = DeclareLaunchArgument(tf_prefix_param_name, default_value='')
+    tf_prefix_launch_arg = DeclareLaunchArgument(
+        tf_prefix_param_name, default_value='',
+        description='Prefix for the camera transform frame IDs.')
+
+    always_stream_rgb_launch_arg = DeclareLaunchArgument(
+        'always_stream_rgb', default_value='true', choices=['true', 'false'],
+        description='Start the RGB stream even when it has no subscribers.')
 
     container = launch_ros.actions.ComposableNodeContainer(
             name='container',
@@ -64,6 +73,8 @@ def generate_launch_description():
                     namespace=namespace,
                     parameters=[{'depth_registration': True},
                                 {'use_device_time': True},
+                                {'always_stream_rgb': ParameterValue(
+                                    LaunchConfiguration('always_stream_rgb'), value_type=bool)},
                                 {'rgb_frame_id': [namespace,"_rgb_optical_frame"]},
                                 {'depth_frame_id': [namespace,"_depth_optical_frame"]},
                                 {'ir_frame_id': [namespace,"_ir_optical_frame"]},],
@@ -93,6 +104,7 @@ def generate_launch_description():
     return launch.LaunchDescription([
         namespace_launch_arg,
         tf_prefix_launch_arg,
+        always_stream_rgb_launch_arg,
         container,
         tfs,
     ])

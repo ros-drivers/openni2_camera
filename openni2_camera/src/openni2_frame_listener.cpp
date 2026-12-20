@@ -144,7 +144,11 @@ void OpenNI2FrameListener::onNewFrame(openni::VideoStream& stream)
         break;
       case openni::PIXEL_FORMAT_YUV422:
         image->encoding = sensor_msgs::image_encodings::YUV422;
-        image->step = sizeof(unsigned char) * 4 * image->width;
+        image->step = m_frame.getStrideInBytes();
+        break;
+      case openni::PIXEL_FORMAT_YUYV:
+        image->encoding = sensor_msgs::image_encodings::YUV422_YUY2;
+        image->step = m_frame.getStrideInBytes();
         break;
       case openni::PIXEL_FORMAT_GRAY8:
         image->encoding = sensor_msgs::image_encodings::MONO8;

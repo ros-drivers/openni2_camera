@@ -35,20 +35,39 @@
 import launch
 import launch_ros.actions
 import launch_ros.descriptions
-from launch.substitutions import LaunchConfiguration, ThisLaunchFileDir, PathJoinSubstitution
+from launch.substitutions import (
+    LaunchConfiguration, ThisLaunchFileDir, PathJoinSubstitution, FindPackageShare)
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
 
     namespace_param_name = "namespace"
     namespace = LaunchConfiguration(namespace_param_name)
-    namespace_launch_arg = DeclareLaunchArgument(namespace_param_name, default_value='camera')
+    namespace_launch_arg = DeclareLaunchArgument(
+        namespace_param_name, default_value='openni2_cam',
+        description='ROS namespace for the camera driver and its topics.')
+
+    rviz_launch_arg = DeclareLaunchArgument(
+        'rviz', default_value='true', choices=['true', 'false'],
+        description='Start RViz2 with the OpenNI2 depth image and point cloud displays.')
 
     tf_prefix_param_name = "tf_prefix"
     tf_prefix = LaunchConfiguration(tf_prefix_param_name)
-    tf_prefix_launch_arg = DeclareLaunchArgument(tf_prefix_param_name, default_value='')
+    tf_prefix_launch_arg = DeclareLaunchArgument(
+        tf_prefix_param_name, default_value='',
+        description='Prefix for the camera transform frame IDs.')
+
+    color_format_launch_arg = DeclareLaunchArgument(
+        'color_format', default_value='RGB888', choices=['YUV422', 'YUYV', 'RGB888'],
+        description='Pixel format for the color image topic.')
+
+    always_stream_rgb_launch_arg = DeclareLaunchArgument(
+        'always_stream_rgb', default_value='true', choices=['true', 'false'],
+        description='Start the RGB stream even when it has no subscribers.')
 
     container = launch_ros.actions.ComposableNodeContainer(
             name='container',
@@ -63,13 +82,47 @@ def generate_launch_description():
                     name='driver',
                     parameters=[{'depth_registration': True},
                                 {'use_device_time': True},
+                                {'always_stream_rgb': ParameterValue(
+                                    LaunchConfiguration('always_stream_rgb'), value_type=bool)},
+                                {'color_format': LaunchConfiguration('color_format')},
                                 {'rgb_frame_id': [namespace,"_rgb_optical_frame"]},
                                 {'depth_frame_id': [namespace,"_depth_optical_frame"]},
                                 {'ir_frame_id': [namespace,"_ir_optical_frame"]},],
                     namespace=namespace,
+                    remappings=[('rgb/image_raw', 'rgb_color/image_raw'),
+                                ('depth/image_raw', 'depth/image_raw')],
+                ),
+                launch_ros.descriptions.ComposableNode(
+                    package='depth_image_proc',
+                    plugin='depth_image_proc::PointCloudXyzrgbNode',
+                    name='rgb_points',
+                    parameters=[{'queue_size': 10}],
+                    remappings=[('rgb/image_rect_color', 'rgb_color/image_raw'),
+                                ('rgb/camera_info', 'rgb/camera_info'),
+                                ('depth_registered/image_rect', 'depth/image_raw'),
+                                ('points', 'depth_registered/points')],
+                ),
+                launch_ros.descriptions.ComposableNode(
+                    package='depth_image_proc',
+                    plugin='depth_image_proc::PointCloudXyzNode',
+                    name='depth_points',
+                    parameters=[{'queue_size': 10}],
+                    remappings=[('image_rect', 'depth/image_raw'),
+                                ('camera_info', 'depth/camera_info'),
+                                ('points', 'depth/points')],
                 ),
             ],
             output='screen',
+    )
+
+    rviz = launch_ros.actions.Node(
+        package='rviz2',
+        executable='rviz2',
+        name='openni2_rviz',
+        arguments=['-d', PathJoinSubstitution([
+            FindPackageShare('openni2_camera'), 'rviz', 'openni2_camera.rviz'])],
+        condition=IfCondition(LaunchConfiguration('rviz')),
+        output='screen',
     )
 
     tfs = IncludeLaunchDescription(
@@ -79,7 +132,11 @@ def generate_launch_description():
 
     return launch.LaunchDescription([
       namespace_launch_arg,
+      rviz_launch_arg,
       tf_prefix_launch_arg,
+      color_format_launch_arg,
+      always_stream_rgb_launch_arg,
       container,
       tfs,
+      rviz,
     ])

@@ -101,8 +101,36 @@ OpenNI2Driver::OpenNI2Driver(const rclcpp::NodeOptions & node_options) :
   }
 
   ir_video_mode_.pixel_format_ = PIXEL_FORMAT_GRAY16;
-  color_video_mode_.pixel_format_ = PIXEL_FORMAT_RGB888;
   depth_video_mode_.pixel_format_ = PIXEL_FORMAT_DEPTH_1_MM;
+
+  rcl_interfaces::msg::ParameterDescriptor always_stream_rgb_descriptor;
+  always_stream_rgb_descriptor.description = "Stream RGB even when there are no subscribers.";
+  always_stream_rgb_descriptor.read_only = true;
+  always_stream_rgb_ = declare_parameter<bool>(
+    "always_stream_rgb", false, always_stream_rgb_descriptor);
+
+  rcl_interfaces::msg::ParameterDescriptor color_format_descriptor;
+  color_format_descriptor.description = "OpenNI2 color format (RGB888, YUV422, or YUYV).";
+  color_format_descriptor.read_only = true;
+  const auto color_format = declare_parameter<std::string>(
+    "color_format", "RGB888", color_format_descriptor);
+  if (color_format == "RGB888")
+  {
+    color_video_mode_.pixel_format_ = PIXEL_FORMAT_RGB888;
+  }
+  else if (color_format == "YUV422")
+  {
+    color_video_mode_.pixel_format_ = PIXEL_FORMAT_YUV422;
+  }
+  else if (color_format == "YUYV")
+  {
+    color_video_mode_.pixel_format_ = PIXEL_FORMAT_YUYV;
+  }
+  else
+  {
+    throw rclcpp::exceptions::InvalidParameterValueException(
+      "Invalid color_format '" + color_format + "'. Expected RGB888, YUV422, or YUYV.");
+  }
 
   device_id_ = declare_parameter<std::string>("device_id", "#1");
   if (device_id_ == "#1")
@@ -410,10 +438,15 @@ void OpenNI2Driver::colorConnectCb()
   }
   std::lock_guard<std::mutex> lock(connect_mutex_);
 
-  // This does not appear to work
-  color_subscribers_ = pub_color_.getNumSubscribers() > 0;
+  if (!device_->hasColorSensor())
+  {
+    return;
+  }
 
-  if (color_subscribers_ && !device_->isColorStreamStarted())
+  color_subscribers_ = pub_color_.getNumSubscribers() > 0;
+  const bool need_color = always_stream_rgb_ || color_subscribers_;
+
+  if (need_color && !device_->isColorStreamStarted())
   {
     // Can't stream IR and RGB at the same time. Give RGB preference.
     if (device_->isIRStreamStarted())
@@ -437,7 +470,7 @@ void OpenNI2Driver::colorConnectCb()
       forceSetExposure();
     }
   }
-  else if (!color_subscribers_ && device_->isColorStreamStarted())
+  else if (!need_color && device_->isColorStreamStarted())
   {
     RCLCPP_INFO(this->get_logger(), "Stopping color stream.");
     device_->stopColorStream();
@@ -554,7 +587,7 @@ void OpenNI2Driver::newColorFrameCallback(sensor_msgs::msg::Image::SharedPtr ima
   {
     data_skip_color_counter_ = 0;
 
-    if (color_subscribers_)
+    if (always_stream_rgb_ || color_subscribers_)
     {
       image->header.frame_id = color_frame_id_;
       image->header.stamp = rclcpp::Time(image->header.stamp) + rclcpp::Duration::from_seconds(color_time_offset_);

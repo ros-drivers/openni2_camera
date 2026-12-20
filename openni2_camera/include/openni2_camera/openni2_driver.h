@@ -181,6 +181,7 @@ private:
 
   bool ir_subscribers_;
   bool color_subscribers_;
+  bool always_stream_rgb_;
   bool depth_subscribers_;
   bool depth_raw_subscribers_;
   bool projector_info_subscribers_;

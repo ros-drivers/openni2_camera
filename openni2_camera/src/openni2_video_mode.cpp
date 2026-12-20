@@ -60,6 +60,9 @@ std::ostream& operator << (std::ostream& stream, const OpenNI2VideoMode& video_m
     case PIXEL_FORMAT_YUV422:
       stream << "YUV422";
       break;
+    case PIXEL_FORMAT_YUYV:
+      stream << "YUYV";
+      break;
     case PIXEL_FORMAT_GRAY8:
       stream << "Gray8";
       break;

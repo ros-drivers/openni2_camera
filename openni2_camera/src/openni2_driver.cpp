@@ -35,6 +35,8 @@
 #include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/distortion_models.hpp>
 
+#include <cmath>
+
 namespace openni2_wrapper
 {
 
@@ -607,7 +609,7 @@ void OpenNI2Driver::newDepthFrameCallback(sensor_msgs::msg::Image::SharedPtr ima
                 data[i] += z_offset_mm_;
       }
 
-      if (fabs(z_scaling_ - 1.0) > 1e-6)
+      if (std::fabs(z_scaling_ - 1.0) > 1e-6)
       {
         uint16_t* data = reinterpret_cast<uint16_t*>(&image->data[0]);
         for (unsigned int i = 0; i < image->width * image->height; ++i)

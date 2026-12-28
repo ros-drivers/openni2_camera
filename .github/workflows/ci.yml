@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ros2]
+    branches: [ ros2 ]
   pull_request:
-    branches: [ros2]
+    branches: [ ros2 ]
 
 jobs:
   industrial_ci:

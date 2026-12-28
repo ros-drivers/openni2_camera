@@ -2,6 +2,16 @@
 Changelog for package openni2_camera
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* fix the build on rolling (`#153 <https://github.com/ros-drivers/openni2_camera/issues/153>`_)
+  * fix the CI configuration
+  * tan -> std::tan
+  * fabs -> std::fabs
+  * fixes for changes in image_transport API
+  * fixes for changes in camera info manager API
+* Contributors: Michael Ferguson
+
 2.3.0 (2025-05-21)
 ------------------
 * Replace ament_target_dependencies with target_link_libraries (`#145 <https://github.com/ros-drivers/openni2_camera/issues/145>`_)

@@ -2,8 +2,8 @@
 Changelog for package openni2_camera
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.4.0 (2026-12-28)
+------------------
 * fix the build on rolling (`#153 <https://github.com/ros-drivers/openni2_camera/issues/153>`_)
   * fix the CI configuration
   * tan -> std::tan

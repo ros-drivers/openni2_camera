@@ -166,8 +166,8 @@ void OpenNI2Driver::advertiseROSTopics()
       {
         colorConnectCb();
       };
-    rmw_qos_profile_t custom_qos = rmw_qos_profile_default;
-    custom_qos.depth = 1;
+    auto custom_qos = rclcpp::SystemDefaultsQoS();
+    custom_qos.keep_last(1);
     pub_color_ = image_transport::create_camera_publisher(*this, "rgb/image_raw", custom_qos, pub_options);
   }
 
@@ -180,8 +180,8 @@ void OpenNI2Driver::advertiseROSTopics()
       {
         irConnectCb();
       };
-    rmw_qos_profile_t custom_qos = rmw_qos_profile_default;
-    custom_qos.depth = 1;
+    auto custom_qos = rclcpp::SystemDefaultsQoS();
+    custom_qos.keep_last(1);
     pub_ir_ = image_transport::create_camera_publisher(*this, "ir/image_raw", custom_qos, pub_options);
   }
 
@@ -194,8 +194,8 @@ void OpenNI2Driver::advertiseROSTopics()
       {
         depthConnectCb();
       };
-    rmw_qos_profile_t custom_qos = rmw_qos_profile_default;
-    custom_qos.depth = 1;
+    auto custom_qos = rclcpp::SystemDefaultsQoS();
+    custom_qos.keep_last(1);
     pub_depth_raw_ = image_transport::create_camera_publisher(*this, "depth_raw/image", custom_qos, pub_options);
     pub_depth_ = image_transport::create_camera_publisher(*this, "depth/image", custom_qos, pub_options);
     pub_projector_info_ = this->create_publisher<sensor_msgs::msg::CameraInfo>("projector/camera_info", 1);

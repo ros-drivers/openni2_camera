@@ -37,6 +37,7 @@
 #include "openni2_camera/openni2_convert.h"
 #include "openni2_camera/openni2_frame_listener.h"
 
+#include <cmath>
 #include <string>
 
 namespace openni2_wrapper
@@ -141,7 +142,7 @@ float OpenNI2Device::getIRFocalLength(int output_y_resolution) const
 
   if (stream)
   {
-    focal_length = (float)output_y_resolution / (2 * tan(stream->getVerticalFieldOfView() / 2));
+    focal_length = (float)output_y_resolution / (2 * std::tan(stream->getVerticalFieldOfView() / 2));
   }
 
   return focal_length;
@@ -154,7 +155,7 @@ float OpenNI2Device::getColorFocalLength(int output_y_resolution) const
 
   if (stream)
   {
-    focal_length = (float)output_y_resolution / (2 * tan(stream->getVerticalFieldOfView() / 2));
+    focal_length = (float)output_y_resolution / (2 * std::tan(stream->getVerticalFieldOfView() / 2));
   }
 
   return focal_length;
@@ -167,7 +168,7 @@ float OpenNI2Device::getDepthFocalLength(int output_y_resolution) const
 
   if (stream)
   {
-    focal_length = (float)output_y_resolution / (2 * tan(stream->getVerticalFieldOfView() / 2));
+    focal_length = (float)output_y_resolution / (2 * std::tan(stream->getVerticalFieldOfView() / 2));
   }
 
   return focal_length;

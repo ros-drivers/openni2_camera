@@ -1,6 +1,10 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [ ros2 ]
+  pull_request:
+    branches: [ ros2 ]
 
 jobs:
   industrial_ci:
@@ -9,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         env:
-          - {ROS_DISTRO: rolling, ROS_REPO: ros, ABICHECK_URL: "github:ros-drivers/openni2_camera#ros2"}
-    runs-on: ubuntu-22.04
+          - {ROS_DISTRO: rolling, ROS_REPO: testing, ABICHECK_URL: "github:ros-drivers/openni2_camera#ros2"}
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v2
       - uses: 'ros-industrial/industrial_ci@master'

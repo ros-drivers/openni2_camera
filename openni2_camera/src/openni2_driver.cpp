@@ -35,6 +35,8 @@
 #include <sensor_msgs/image_encodings.hpp>
 #include <sensor_msgs/distortion_models.hpp>
 
+#include <cmath>
+
 namespace openni2_wrapper
 {
 
@@ -146,7 +148,7 @@ void OpenNI2Driver::periodic()
 void OpenNI2Driver::advertiseROSTopics()
 {
   // Advertise all published topics
-  image_transport::ImageTransport it(this->shared_from_this());
+  image_transport::ImageTransport it(*this->shared_from_this());
 
   // Prevent connection callbacks from executing until we've set all the publishers. Otherwise
   // connectCb() can fire while we're advertising (say) "depth/image_raw", but before we actually
@@ -164,9 +166,9 @@ void OpenNI2Driver::advertiseROSTopics()
       {
         colorConnectCb();
       };
-    rmw_qos_profile_t custom_qos = rmw_qos_profile_default;
-    custom_qos.depth = 1;
-    pub_color_ = image_transport::create_camera_publisher(this, "rgb/image_raw", custom_qos, pub_options);
+    auto custom_qos = rclcpp::SystemDefaultsQoS();
+    custom_qos.keep_last(1);
+    pub_color_ = image_transport::create_camera_publisher(*this, "rgb/image_raw", custom_qos, pub_options);
   }
 
   if (device_->hasIRSensor())
@@ -178,9 +180,9 @@ void OpenNI2Driver::advertiseROSTopics()
       {
         irConnectCb();
       };
-    rmw_qos_profile_t custom_qos = rmw_qos_profile_default;
-    custom_qos.depth = 1;
-    pub_ir_ = image_transport::create_camera_publisher(this, "ir/image_raw", custom_qos, pub_options);
+    auto custom_qos = rclcpp::SystemDefaultsQoS();
+    custom_qos.keep_last(1);
+    pub_ir_ = image_transport::create_camera_publisher(*this, "ir/image_raw", custom_qos, pub_options);
   }
 
   if (device_->hasDepthSensor())
@@ -192,10 +194,10 @@ void OpenNI2Driver::advertiseROSTopics()
       {
         depthConnectCb();
       };
-    rmw_qos_profile_t custom_qos = rmw_qos_profile_default;
-    custom_qos.depth = 1;
-    pub_depth_raw_ = image_transport::create_camera_publisher(this, "depth_raw/image", custom_qos, pub_options);
-    pub_depth_ = image_transport::create_camera_publisher(this, "depth/image", custom_qos, pub_options);
+    auto custom_qos = rclcpp::SystemDefaultsQoS();
+    custom_qos.keep_last(1);
+    pub_depth_raw_ = image_transport::create_camera_publisher(*this, "depth_raw/image", custom_qos, pub_options);
+    pub_depth_ = image_transport::create_camera_publisher(*this, "depth/image", custom_qos, pub_options);
     pub_projector_info_ = this->create_publisher<sensor_msgs::msg::CameraInfo>("projector/camera_info", 1);
   }
 
@@ -214,8 +216,18 @@ void OpenNI2Driver::advertiseROSTopics()
   ir_name  = "depth_" + serial_number;
 
   // Load the saved calibrations, if they exist
-  color_info_manager_ = std::make_shared<camera_info_manager::CameraInfoManager>(this, color_name, color_info_url_);
-  ir_info_manager_  = std::make_shared<camera_info_manager::CameraInfoManager>(this,  ir_name,  ir_info_url_);
+  color_info_manager_ = std::make_shared<camera_info_manager::CameraInfoManager>(
+    this->get_node_base_interface(),
+    this->get_node_services_interface(),
+    this->get_node_logging_interface(),
+    color_name,
+    color_info_url_);
+  ir_info_manager_  = std::make_shared<camera_info_manager::CameraInfoManager>(
+    this->get_node_base_interface(),
+    this->get_node_services_interface(),
+    this->get_node_logging_interface(),
+    ir_name,
+    ir_info_url_);
 
   get_serial_server = this->create_service<openni2_camera::srv::GetSerial>(
     "get_serial",
@@ -607,7 +619,7 @@ void OpenNI2Driver::newDepthFrameCallback(sensor_msgs::msg::Image::SharedPtr ima
                 data[i] += z_offset_mm_;
       }
 
-      if (fabs(z_scaling_ - 1.0) > 1e-6)
+      if (std::fabs(z_scaling_ - 1.0) > 1e-6)
       {
         uint16_t* data = reinterpret_cast<uint16_t*>(&image->data[0]);
         for (unsigned int i = 0; i < image->width * image->height; ++i)
